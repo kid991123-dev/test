@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 방 분위기 테스트 (단독 실행 버전)</title>
+  <!-- React & ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- 폰트 -->
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --color-bg-start: #e0c3fc;
+      --color-bg-end: #8ec5fc;
+      --color-glass-bg: rgba(255, 255, 255, 0.6);
+      --color-glass-border: rgba(255, 255, 255, 0.8);
+      --color-text-primary: #333333;
+      --color-text-secondary: #666666;
+      --color-accent: #ff9a9e;
+      --color-accent-hover: #ff758c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Pretendard', sans-serif;
+      background: linear-gradient(135deg, var(--color-bg-start) 0%, var(--color-bg-end) 100%);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .glass-container {
+      background: var(--color-glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--color-glass-border);
+      border-radius: 24px;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+      width: 100%;
+      max-width: 480px;
+      min-height: 600px;
+      padding: 40px 30px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--color-glass-border);
+      padding: 16px 24px;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--color-text-primary);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      width: 100%;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .btn:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-primary {
+      background: var(--color-accent);
+      color: white;
+      border: none;
+      font-size: 1.2rem;
+      padding: 18px 24px;
+    }
+
+    .btn-primary:hover {
+      background: var(--color-accent-hover);
+    }
+
+    .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .title { font-size: 1.8rem; font-weight: 700; text-align: center; margin-bottom: 20px; line-height: 1.4; }
+    .subtitle { font-size: 1.1rem; color: var(--color-text-secondary); text-align: center; margin-bottom: 40px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    // --- Data ---
+    const QUESTIONS = [
+      {
+        id: 1, text: "주말에 예쁘게 방을 꾸미고 난 후 나의 행동은?",
+        answers: [{ text: "\"친구들아 우리 집 올래?\" 홈파티를 기획한다", type: 'E' }, { text: "\"아늑하다...\" 혼자만의 여유로운 시간을 즐긴다", type: 'I' }]
+      },
+      {
+        id: 2, text: "방에 둘 큰 테이블을 고를 때 나는?",
+        answers: [{ text: "여러 명이 둘러앉을 수 있는 넓은 다이닝 테이블", type: 'E' }, { text: "나 혼자 집중할 수 있는 나만의 아늑한 1인용 데스크", type: 'I' }]
+      },
+      {
+        id: 3, text: "조명을 고를 때 나의 기준은?",
+        answers: [{ text: "\"밝기가 조절되고 눈이 덜 피로한 기능성 LED 조명\"", type: 'T' }, { text: "\"은은한 무드가 생명! 감성적인 웜톤 무드등\"", type: 'F' }]
+      },
+      {
+        id: 4, text: "방에 소품을 배치할 때 나는?",
+        answers: [{ text: "\"필요한 것만 깔끔하게!\" 실용적이고 동선에 방해 안 되는 배치", type: 'T' }, { text: "\"내가 좋아하는 것들로 가득!\" 예쁜 엽서나 인형, 감성 소품 배치", type: 'F' }]
+      },
+      {
+        id: 5, text: "대청소를 결심했을 때 나는?",
+        answers: [{ text: "구역을 나누고 버릴 것과 남길 것을 미리 계획한 뒤 시작한다", type: 'J' }, { text: "꽂히는 곳부터 일단 치우기 시작한다. 청소하다 추억 여행은 덤!", type: 'P' }]
+      },
+      {
+        id: 6, text: "가구를 배치할 때 나의 스타일은?",
+        answers: [{ text: "처음 정해둔 최적의 위치에 고정해두고 웬만하면 바꾸지 않는다", type: 'J' }, { text: "기분에 따라 요리조리 배치를 자주 바꾸는 편이다", type: 'P' }]
+      }
+    ];
+
+    const RESULTS = {
+      ETJ: { title: '모던하고 깔끔한 호스트의 홈오피스', subtitle: '깔끔하고 세련된 미드센추리 모던 룸', desc: '실용성과 효율을 중요하게 생각하는 당신! 정리정돈이 완벽하게 되어 있고, 친구들을 초대해 홈파티를 열 수 있는 다이닝 공간도 갖춘 세련된 방이 어울려요.', color: '#a8c0ff' },
+      EFJ: { title: '포근하고 따뜻한 햇살 맛집 다이닝 룸', subtitle: '베이지톤의 따뜻한 우드 인테리어', desc: '사람들을 초대해서 따뜻한 차 한 잔 대접하는 걸 좋아하는 당신. 감성적인 소품과 따뜻한 무드등이 가득한 아늑한 방이 딱 맞네요!', color: '#fbc2eb' },
+      ETP: { title: '힙하고 자유분방한 작업실', subtitle: '철제 가구와 모듈 가구가 섞인 힙한 공간', desc: '틀에 얽매이지 않고 자유로운 영혼인 당신! 실용적이면서도 필요에 따라 배치를 바꿀 수 있는 모듈 가구와 힙한 아이템들이 잘 어울려요.', color: '#a1c4fd' },
+      EFP: { title: '통통 튀는 컬러풀 맥시멀리스트 룸', subtitle: '비비드한 색감과 귀여운 소품이 가득한 방', desc: '좋아하는 것들로 가득 찬 방에서 에너지를 얻는 당신! 친구들을 부르면 언제나 즐거운 파티룸이 되는, 통통 튀는 매력의 방이네요.', color: '#ff9a9e' },
+      ITJ: { title: '군더더기 없는 미니멀리스트의 은신처', subtitle: '블랙&화이트의 차분하고 정돈된 방', desc: '혼자만의 고요한 휴식을 즐기며 실용성을 중시하는 당신. 복잡한 소품 없이 정말 필요한 것만 깔끔하게 정돈된 미니멀한 공간이 최고죠.', color: '#cfd9df' },
+      IFJ: { title: '고요하고 아늑한 나만의 북카페', subtitle: '은은한 조명과 책, 식물이 있는 차분한 방', desc: '조용히 책을 읽거나 좋아하는 음악을 들으며 충전하는 당신. 은은한 웜톤 조명과 식물이 어우러진 차분하고 따뜻한 분위기가 잘 어울려요.', color: '#d4fc79' },
+      ITP: { title: '취미로 꽉 채운 나만의 비밀 아지트', subtitle: '게임기, 피규어 등 좋아하는 것으로 채워진 방', desc: '혼자서도 절대 심심하지 않은 당신! 게임기, 컴퓨터 세팅, 피규어 등 당신의 취미 생활에 최적화된 편안하고 실용적인 공간이 필요해요.', color: '#e0c3fc' },
+      IFP: { title: '빈티지하고 몽환적인 다락방', subtitle: '포스터, 패브릭 포스터, 조명이 어우러진 감성 공간', desc: '자유롭고 감수성이 풍부한 당신! 정형화된 가구 배치보다는 빈티지한 소품, 예쁜 엽서, 드림캐처 등으로 몽환적인 무드를 연출한 공간이 딱이에요.', color: '#f6d365' }
+    };
+
+    // --- Components ---
+    function Home({ onStart }) {
+      return (
+        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, textAlign: 'center' }}>
+          <div style={{ background: 'white', borderRadius: '50%', padding: '20px', marginBottom: '24px', fontSize: '3rem', boxShadow: '0 4px 15px rgba(0,0,0,0.05)' }}>✨</div>
+          <h1 className="title">나의 방 분위기<br/>인테리어 유형 테스트</h1>
+          <p className="subtitle">내 성격대로 방을 꾸민다면?<br/>나의 무드와 성향을 보여주는<br/>공간과 가구로 나를 표현해봐요!</p>
+          <button className="btn btn-primary" onClick={onStart} style={{ marginTop: 'auto', marginBottom: '40px' }}>테스트 시작하기</button>
+        </div>
+      );
+    }
+
+    function Question({ onComplete }) {
+      const [currentIndex, setCurrentIndex] = useState(0);
+      const [scores, setScores] = useState({ E: 0, I: 0, T: 0, F: 0, J: 0, P: 0 });
+      const [animate, setAnimate] = useState(true);
+
+      const currentQ = QUESTIONS[currentIndex];
+
+      const handleAnswer = (type) => {
+        const newScores = { ...scores, [type]: scores[type] + 1 };
+        if (currentIndex < QUESTIONS.length - 1) {
+          setAnimate(false);
+          setTimeout(() => {
+            setScores(newScores);
+            setCurrentIndex(prev => prev + 1);
+            setAnimate(true);
+          }, 300);
+        } else {
+          onComplete(newScores);
+        }
+      };
+
+      const progress = ((currentIndex + 1) / QUESTIONS.length) * 100;
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
+          <div style={{ marginBottom: '30px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: 'var(--color-text-secondary)', fontWeight: 600 }}>
+              <span>진행도</span><span>{currentIndex + 1} / {QUESTIONS.length}</span>
+            </div>
+            <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.5)', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ width: `${progress}%`, height: '100%', background: 'var(--color-accent)', transition: 'width 0.3s ease' }} />
+            </div>
+          </div>
+          <div className={animate ? 'fade-in' : ''} style={{ flex: 1, display: 'flex', flexDirection: 'column', opacity: animate ? 1 : 0, transition: 'opacity 0.3s ease' }}>
+            <h2 className="title" style={{ fontSize: '1.5rem', marginBottom: '40px', marginTop: '20px' }}>{currentQ.text}</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: 'auto', marginBottom: '40px' }}>
+              {currentQ.answers.map((ans, idx) => (
+                <button key={idx} className="btn" onClick={() => handleAnswer(ans.type)} style={{ minHeight: '80px', padding: '20px', fontSize: '1.05rem', lineHeight: '1.4' }}>
+                  {ans.text}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Result({ scores, onRestart }) {
+      const resultMbti = useMemo(() => {
+        const eOrI = scores.E > scores.I ? 'E' : 'I';
+        const tOrF = scores.T > scores.F ? 'T' : 'F';
+        const jOrP = scores.J > scores.P ? 'J' : 'P';
+        return `${eOrI}${tOrF}${jOrP}`;
+      }, [scores]);
+
+      const resultData = RESULTS[resultMbti];
+
+      return (
+        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1 }}>
+          <h2 style={{ fontSize: '1.2rem', color: 'var(--color-text-secondary)', marginBottom: '24px' }}>당신의 방 분위기는...</h2>
+          <div style={{ width: '100%', height: '200px', borderRadius: '16px', background: `linear-gradient(135deg, ${resultData.color} 0%, rgba(255,255,255,0.5) 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.05)' }}>
+            <span style={{ fontSize: '4rem' }}>✨</span>
+          </div>
+          <h1 className="title" style={{ fontSize: '1.6rem', marginBottom: '8px' }}>{resultData.title}</h1>
+          <p style={{ fontSize: '1rem', color: 'var(--color-accent)', fontWeight: 600, marginBottom: '24px' }}>#{resultData.subtitle.replace(/ /g, ' #')}</p>
+          <div style={{ background: 'rgba(255,255,255,0.7)', padding: '20px', borderRadius: '16px', marginBottom: '32px', lineHeight: '1.6', color: 'var(--color-text-primary)' }}>
+            {resultData.desc}
+          </div>
+          <button className="btn" onClick={onRestart} style={{ width: '100%', marginTop: 'auto', background: 'white' }}>다시하기</button>
+        </div>
+      );
+    }
+
+    function App() {
+      const [page, setPage] = useState('home');
+      const [scores, setScores] = useState({ E: 0, I: 0, T: 0, F: 0, J: 0, P: 0 });
+
+      const handleStart = () => { setPage('question'); setScores({ E: 0, I: 0, T: 0, F: 0, J: 0, P: 0 }); };
+      const handleComplete = (finalScores) => { setScores(finalScores); setPage('result'); };
+      const handleRestart = () => { setPage('home'); };
+
+      return (
+        <div className="glass-container fade-in">
+          {page === 'home' && <Home onStart={handleStart} />}
+          {page === 'question' && <Question onComplete={handleComplete} />}
+          {page === 'result' && <Result scores={scores} onRestart={handleRestart} />}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
